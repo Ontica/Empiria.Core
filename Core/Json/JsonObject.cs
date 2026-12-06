@@ -79,6 +79,14 @@ namespace Empiria.Json {
 
     #region Properties
 
+    /// <summary>Returns the number of items in the json structure.</summary>
+    public int ItemsCount {
+      get {
+        return this.dictionary.Count;
+      }
+    }
+
+
     /// <summary>Returns true if the json structure contains one ore more items.</summary>
     public bool HasItems {
       get {
