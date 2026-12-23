@@ -1,0 +1,376 @@
+/* Empiria Core  *********************************************************************************************
+*                                                                                                            *
+*  Module   : Empiria Core Tests                         Component : Test cases                              *
+*  Assembly : Empiria.Core.Tests.dll                     Pattern   : Unit tests                              *
+*  Type     : SearchExpressionTests                      License   : Please read LICENSE.txt file            *
+*                                                                                                            *
+*  Summary  : Unit tests for SearchExpression methods.                                                       *
+*                                                                                                            *
+************************* Copyright(c) La Vía Óntica SC, Ontica LLC and contributors. All rights reserved. **/
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using Xunit;
+
+namespace Empiria.Tests.Data {
+
+  /// <summary>Unit tests for SearchExpression methods.</summary>
+  public class SearchExpressionTests {
+
+    #region General filters
+
+    [Fact]
+    public void Should_Build_All_Records_Filter() {
+
+      Assert.Equal("(1 = 1)", SearchExpression.AllRecordsFilter);
+    }
+
+
+    [Fact]
+    public void Should_Build_No_Records_Filter() {
+
+      Assert.Equal("(1 = 0)", SearchExpression.NoRecordsFilter);
+    }
+
+    #endregion General filters
+
+    #region Like expressions
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    public void Should_Return_Empty_Filter_For_Empty_Text(string value) {
+
+      string filter = SearchExpression.ParseLike("FIELD", value);
+
+      Assert.Equal(string.Empty, filter);
+    }
+
+
+    [Theory]
+    [InlineData("Pruebas", "(FIELD LIKE '%Pruebas%')")]
+    [InlineData("Servicios financieros", "(FIELD LIKE '%Servicios financieros%')")]
+    [InlineData("México", "(FIELD LIKE '%México%')")]
+    [InlineData("6.05", "(FIELD LIKE '%6.05%')")]
+    [InlineData("ABC%", "(FIELD LIKE '%ABC%%')")]
+    [InlineData("A_B", "(FIELD LIKE '%A_B%')")]
+    [InlineData("100%", "(FIELD LIKE '%100%%')")]
+    [InlineData("2026/001", "(FIELD LIKE '%2026/001%')")]
+    public void Should_Build_Like_Expression(string value,
+                                             string expected) {
+
+      string filter = SearchExpression.ParseLike("FIELD", value);
+
+      Assert.Equal(expected, filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Qualified_Field_Name() {
+
+      string filter = SearchExpression.ParseLike("T.FIELD", "ABC");
+
+      Assert.Equal("(T.FIELD LIKE '%ABC%')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Explicit_Like_Patterns() {
+
+      string[] values = { "6.05%", "%ABC", "%XYZ%" };
+
+      string filter = SearchExpression.ParseLike("FIELD", values);
+
+      Assert.Equal("(FIELD LIKE '6.05%' OR FIELD LIKE '%ABC' OR FIELD LIKE '%XYZ%')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Not_Add_Wildcards_To_Like_Patterns() {
+
+      string[] values = { "ABC" };
+
+      string filter = SearchExpression.ParseLike("FIELD", values);
+
+      Assert.Equal("(FIELD LIKE 'ABC')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Ignore_Empty_Like_Patterns() {
+
+      string[] values = { "", " ", "ABC%", "", "XYZ%" };
+
+      string filter = SearchExpression.ParseLike("FIELD", values);
+
+      Assert.Equal("(FIELD LIKE 'ABC%' OR FIELD LIKE 'XYZ%')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Return_Empty_Filter_For_Empty_Pattern_Collection() {
+
+      string filter = SearchExpression.ParseLike("FIELD", Array.Empty<string>());
+
+      Assert.Equal(string.Empty, filter);
+    }
+
+    #endregion Like expressions
+
+    #region Keyword expressions
+
+    [Fact]
+    public void Should_Build_And_Like_Expression() {
+
+      string filter = SearchExpression.ParseAndLike("KEYWORDS", "Pruebas México");
+
+      Assert.Equal("((KEYWORDS LIKE '%pruebas%') AND (KEYWORDS LIKE '%mexico%'))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_And_Like_Keywords_Expression() {
+
+      string filter = SearchExpression.ParseAndLikeKeywords("KEYWORDS", "Pruebas México");
+
+      Assert.Equal("((KEYWORDS LIKE '%pruebas%') AND (KEYWORDS LIKE '%mexico%'))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Or_Like_Keywords_Expression() {
+
+      string filter = SearchExpression.ParseOrLikeKeywords("KEYWORDS", "Pruebas México");
+
+      Assert.Equal("((KEYWORDS LIKE '%pruebas%') OR (KEYWORDS LIKE '%mexico%'))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Noise_Words_When_Requested() {
+
+      string filter = SearchExpression.ParseAndLikeWithNoiseWords("KEYWORDS", "Empresa de México");
+
+      Assert.Equal("((KEYWORDS LIKE '%empresa%') AND " +
+                    "(KEYWORDS LIKE '%de%') AND " +
+                    "(KEYWORDS LIKE '%mexico%'))", filter);
+    }
+
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Should_Return_Empty_Filter_For_Empty_Keywords(string value) {
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLike("KEYWORDS", value));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLikeKeywords("KEYWORDS", value));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseOrLikeKeywords("KEYWORDS", value));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLikeWithNoiseWords("KEYWORDS", value));
+    }
+
+    #endregion Keyword expressions
+
+    #region Equality expressions
+
+    [Theory]
+    [InlineData("Pruebas", "(FIELD = 'pruebas')")]
+    [InlineData("México", "(FIELD = 'mexico')")]
+    [InlineData("ABC", "(FIELD = 'abc')")]
+    public void Should_Build_Normalized_Text_Equality(string value, string expected) {
+
+      string filter = SearchExpression.ParseEquals("FIELD", value);
+
+      Assert.Equal(expected, filter);
+    }
+
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(12345)]
+    public void Should_Build_Integer_Equality(int value) {
+
+      string filter = SearchExpression.ParseEquals("FIELD", value);
+
+      Assert.Equal($"(FIELD = {value})", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Text_Inequality() {
+
+      string filter = SearchExpression.ParseDistinct("FIELD", "México");
+
+      Assert.Equal("(FIELD <> 'mexico')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Integer_Inequality() {
+
+      string filter = SearchExpression.ParseDistinct("FIELD", 1500);
+
+      Assert.Equal("(FIELD <> 1500)", filter);
+    }
+
+    #endregion Equality expressions
+
+    #region Set expressions
+
+    [Fact]
+    public void Should_Build_Empty_Integer_Set() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", Array.Empty<int>());
+
+      Assert.Equal(string.Empty, filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Empty_Long_Set() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", Array.Empty<long>());
+
+      Assert.Equal(string.Empty, filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Empty_Text_Set() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", Array.Empty<string>());
+
+      Assert.Equal(string.Empty, filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Single_Integer_As_Equality() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { 15 });
+
+      Assert.Equal("(FIELD = 15)", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Single_Text_As_Equality() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { "ABC" });
+
+      Assert.Equal("(FIELD = 'ABC')", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Integer_Set() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { 1, 2, 3 });
+
+      Assert.Equal("(FIELD IN (1, 2, 3))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Integer_Enumerable_Set() {
+
+      IEnumerable<int> values = new List<int> { 1, 2, 3 };
+
+      string filter = SearchExpression.ParseInSet("FIELD", values);
+
+      Assert.Equal("(FIELD IN (1, 2, 3))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Long_Set() {
+
+      long[] values = { 3000000000L, 4000000000L };
+
+      string filter = SearchExpression.ParseInSet("FIELD", values);
+
+      Assert.Equal("(FIELD IN (3000000000, 4000000000))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Negative_Integer_Values_In_Set() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { -1, 0, 1 });
+
+      Assert.Equal("(FIELD IN (-1, 0, 1))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Build_Text_Set() {
+
+      string[] values = { "ABC", "XYZ", "México", "6.05" };
+
+      string filter = SearchExpression.ParseInSet("FIELD", values);
+
+      Assert.Equal("(FIELD IN ('ABC', 'XYZ', 'México', '6.05'))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Set_Value_Order() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { 3, 1, 2 });
+
+      Assert.Equal("(FIELD IN (3, 1, 2))", filter);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Duplicate_Set_Values() {
+
+      string filter = SearchExpression.ParseInSet("FIELD", new[] { 1, 1, 2 });
+
+      Assert.Equal("(FIELD IN (1, 1, 2))", filter);
+    }
+
+
+    [Theory]
+    [InlineData(799)]
+    [InlineData(800)]
+    [InlineData(801)]
+    [InlineData(1600)]
+    [InlineData(1601)]
+    public void Should_Divide_Large_Sets_Into_Groups_Of_800(int count) {
+
+      int[] values = Enumerable.Range(1, count).ToArray();
+
+      var expectedGroups = new List<string>();
+
+      for (int offset = 0; offset < count; offset += 800) {
+
+        var group = values.Skip(offset).Take(800);
+
+        expectedGroups.Add($"FIELD IN ({string.Join(", ", group)})");
+      }
+
+      string expected = $"({string.Join(" OR ", expectedGroups)})";
+
+      string filter = SearchExpression.ParseInSet("FIELD", values);
+
+      Assert.Equal(expected, filter);
+    }
+
+    #endregion Set expressions
+
+  } // class SearchExpressionTests
+
+} // namespace Empiria.Tests.Data
+
