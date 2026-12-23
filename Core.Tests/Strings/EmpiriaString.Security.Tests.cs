@@ -50,6 +50,39 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData("GetFunction()")]
+    [InlineData("CalculateFunction()")]
+    [InlineData("MathFunction(x)")]
+    [InlineData("GetSub()")]
+    [InlineData("CalculateSub()")]
+    [InlineData("GetAlert()")]
+    [InlineData("SendAlert()")]
+    [InlineData("CreateAlert()")]
+    [InlineData("MathExpression(x)")]
+    [InlineData("RegularExpression(x)")]
+    [InlineData("BuildExpression()")]
+    [InlineData("GetExpression()")]
+    [InlineData("documentHref = referencia")]
+    [InlineData("referenceHref = documento")]
+    [InlineData("GetBenchmark()")]
+    [InlineData("RunBenchmark()")]
+    [InlineData("GetSleep()")]
+    [InlineData("DeepSleep()")]
+    [InlineData("WaitFor DelayTime")]
+    [InlineData("Functionality")]
+    [InlineData("Functional sizing")]
+    [InlineData("Alertas presupuestales")]
+    [InlineData("Benchmark de productividad")]
+    [InlineData("Evaluación de expresiones matemáticas")]
+    [InlineData("Suscripción a servicios")]
+    public void Should_Accept_Legitimate_Function_Names(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
     [InlineData("Unión de trabajadores")]
     [InlineData("UNION")]
     [InlineData("SELECT")]
@@ -83,6 +116,39 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData("online = true")]
+    [InlineData("online=true")]
+    [InlineData("one = 1")]
+    [InlineData("only = 100")]
+    [InlineData("onboarding = pendiente")]
+    [InlineData("onboardingStatus = completed")]
+    [InlineData("onSite = true")]
+    [InlineData("onTime = false")]
+    [InlineData("onHold = true")]
+    [InlineData("onAccount = 1500")]
+    [InlineData("JavaScript")]
+    [InlineData("TypeScript")]
+    [InlineData("Desarrollo de aplicaciones HTML")]
+    [InlineData("Capacitación en JavaScript")]
+    [InlineData("data:image/png")]
+    [InlineData("data:image/jpeg")]
+    [InlineData("data:application/pdf")]
+    [InlineData("data:text/plain")]
+    [InlineData("metadata: información adicional")]
+    [InlineData("document.data: información")]
+    [InlineData("Importe < 1000")]
+    [InlineData("Importe > 1000")]
+    [InlineData("A & B")]
+    [InlineData("Proveedor & Asociados")]
+    [InlineData("Microsoft .NET")]
+    public void Should_Accept_Legitimate_Technical_Text(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
     [InlineData("")]
     [InlineData("O'Connor")]
     [InlineData("X = X")]
@@ -91,6 +157,44 @@ namespace Empiria.Tests.Strings {
     [InlineData("Pago de servicios")]
     [InlineData("Adquisición de bienes y servicios")]
     public void Should_Accept_Safe_Input(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("O'Brien")]
+    [InlineData("D'Angelo & Asociados")]
+    [InlineData("McDonald's")]
+    [InlineData("AT&T")]
+    [InlineData("Johnson & Johnson")]
+    [InlineData("L'Oréal México")]
+    [InlineData("'A' = 'A'")]
+    [InlineData("'A' <> 'B'")]
+    [InlineData("A AND B")]
+    [InlineData("A OR B")]
+    [InlineData("Research and Development")]
+    [InlineData("Terms and Conditions")]
+    [InlineData("Oil and Gas")]
+    [InlineData("Standard and Poor's")]
+    [InlineData("Rock 'n' Roll")]
+    [InlineData("Factura -- Pendiente de revisión")]
+    [InlineData("Contrato -- Anexo técnico")]
+    [InlineData("Observaciones /* revisión pendiente */")]
+    [InlineData("Documento; anexo; comprobante")]
+    [InlineData("Precio unitario = $1,500.00")]
+    [InlineData("Descuento del 10%")]
+    [InlineData("IVA 16% + subtotal")]
+    [InlineData("Importe <> 0")]
+    [InlineData("A/B = C")]
+    [InlineData("Costo-beneficio")]
+    [InlineData("Compra de monitor de 27\"")]
+    [InlineData("Servicio de mantenimiento (2026)")]
+    [InlineData("Cuenta 6.05.01.01")]
+    [InlineData("Referencia: 001-2026/12")]
+    [InlineData("Pago a proveedor: O'Connor; factura 123")]
+    public void Should_Accept_Text_With_Special_Characters(string source) {
 
       Assert.True(EmpiriaString.IsSafe(source));
       Assert.False(EmpiriaString.IsUnsafe(source));
@@ -126,6 +230,67 @@ namespace Empiria.Tests.Strings {
     [InlineData("drop table prueba")]
     [InlineData("Drop Table Prueba")]
     public void Should_Detect_Unsafe_DDL_Statements(string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("onload=")]
+    [InlineData("onerror=")]
+    [InlineData("onclick=")]
+    [InlineData("onmouseover=")]
+    [InlineData("onfocus=")]
+    [InlineData("onblur=")]
+    [InlineData("onsubmit=")]
+    [InlineData("onkeydown=")]
+    [InlineData("oninput=")]
+    [InlineData("onanimationstart=")]
+    [InlineData("ontransitionend=")]
+    [InlineData("onpointerdown=")]
+    [InlineData("ONCLICK=")]
+    [InlineData("onerror =")]
+    [InlineData("onload\t=")]
+    public void Should_Detect_Unsafe_Event_Attributes(string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("javascript:")]
+    [InlineData("JAVASCRIPT:")]
+    [InlineData("javascript :")]
+    [InlineData("vbscript:")]
+    [InlineData("VBScript :")]
+    [InlineData("data:text/html")]
+    [InlineData("data: text/html")]
+    [InlineData("data : text/html")]
+    [InlineData("data:application/xhtml+xml")]
+    public void Should_Detect_Unsafe_Executable_Protocols(string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("function(")]
+    [InlineData("function (")]
+    [InlineData("FUNCTION(")]
+    [InlineData("sub(")]
+    [InlineData("alert(")]
+    [InlineData("alert (")]
+    [InlineData("href=")]
+    [InlineData("href =")]
+    [InlineData("expression(")]
+    [InlineData("benchmark(")]
+    [InlineData("sleep(")]
+    [InlineData("waitfor delay")]
+    [InlineData("WAITFOR DELAY")]
+    public void Should_Detect_Unsafe_Functions_And_Expressions(string source) {
 
       Assert.True(EmpiriaString.IsUnsafe(source));
       Assert.False(EmpiriaString.IsSafe(source));
@@ -196,6 +361,19 @@ namespace Empiria.Tests.Strings {
     [InlineData("grant select to prueba")]
     [InlineData("revoke select from prueba")]
     public void Should_Detect_Unsafe_Permission_Statements(string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("TEST' AND 'A' = 'A'")]
+    [InlineData("TEST' OR 'A' = 'B'")]
+    [InlineData("TEST' and 'ABC' = 'ABC'")]
+    [InlineData("TEST' AND 'A' <> 'B'")]
+    [InlineData("TEST' AND 'A' != 'B'")]
+    public void Should_Detect_Unsafe_String_Comparisons(string source) {
 
       Assert.True(EmpiriaString.IsUnsafe(source));
       Assert.False(EmpiriaString.IsSafe(source));

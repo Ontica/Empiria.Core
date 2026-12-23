@@ -35,6 +35,7 @@ namespace Empiria {
           @"fulltext\s+index|database\s+link)\s",
         @"(""|\s|^)truncate\s+table\s",
         @"'\s+(AND|OR)\s+[0-9]+\s*(=|<>|!=|<=|>=|<|>)\s*[0-9]+\b",
+        @"'\s+(AND|OR)\s+'[^'\r\n]*'\s*(=|<>|!=|<=|>=|<|>)\s*'[^'\r\n]*'",
         @"\bunion\s+(all\s+|distinct\s+)?select\b",
         @"\b(grant|revoke)\s+.+\s+(to|from)\s+",
         @"\bexecute\s+immediate\b",
@@ -44,14 +45,16 @@ namespace Empiria {
         @"(""|\s|^)(sysadmin|is_member|is_srvrolemember)",
         @"(""|\s|^)(sys\.)\w",
         @"(""|\s|^)(xp|sp|apd|do|qry|write|user|all|db)_\w",
-        @"javascript:", @"vbscript:", @"data:text/html",
-        @"\bon\w+\s*=",
+        @"\bjavascript\s*:",
+        @"\bvbscript\s*:",
+        @"\bdata\s*:\s*text/html\b",
+        @"\bdata\s*:\s*application/xhtml\+xml\b",
         @"<\s*script\b", @"<\s*/\s*script\s*>",
         @"<\s*iframe\b", @"<\s*/\s*iframe\s*>",
         @"<\s*object\b", @"<\s*/\s*object\s*>",
         @"<\s*embed\b", @"<\s*applet\b", @"<\s*/\s*applet\s*>",
         @"<\s*meta\b", @"<\s*base\b",
-        @"<\s*style\b", @"<\s*/\s*style\s*>", @"expression\s*\(",
+        @"<\s*style\b", @"<\s*/\s*style\s*>",
         @"<\s*svg\b", @"<\s*/\s*svg\s*>", @"<\s*img\b",
         @"<\s*html\b", @"<\s*/\s*html\s*>", @"<\s*head\b", @"<\s*/\s*head\s*>",
         @"<\s*body\b", @"<\s*/\s*body\s*>",
@@ -59,8 +62,19 @@ namespace Empiria {
         @"<\s*a\b", @"<\s*/\s*a\s*>", @"<\s*link\b", @"<\s*/\s*link\s*>",
         @"<\s*button\b", @"<\s*/\s*button\s*>",
         @"<\s*video\b", @"<\s*audio\b", @"<\s*source\b",
-        @"function\s*\(", @"sub\s*\(", @"alert\s*\(", @"href\s*=",
-        @"benchmark\s*\(", @"sleep\s*\(", @"waitfor\s+delay"
+        @"\bfunction\s*\(", @"\bsub\s*\(", @"\balert\s*\(", @"\bhref\s*=",
+        @"\bexpression\s*\(", @"\bbenchmark\s*\(", @"\bsleep\s*\(",
+        @"\bwaitfor\s+delay\b",
+        @"\b(onload|onerror|onclick|ondblclick|" +
+          @"onmouseover|onmouseout|onmouseenter|onmouseleave|" +
+          @"onmousemove|onmousedown|onmouseup|" +
+          @"onkeydown|onkeyup|onkeypress|" +
+          @"onfocus|onblur|onchange|oninput|onsubmit|onreset|" +
+          @"onscroll|onresize|onwheel|" +
+          @"ontouchstart|ontouchend|ontouchmove|" +
+          @"onanimationstart|onanimationend|onanimationiteration|" +
+          @"ontransitionend|onpointerdown|onpointerup|" +
+          @"onpointermove|oncontextmenu)\s*=",
     };
 
 
