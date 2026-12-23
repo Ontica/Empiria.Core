@@ -8,6 +8,8 @@
 *                                                                                                            *
 ************************* Copyright(c) La Vía Óntica SC, Ontica LLC and contributors. All rights reserved. **/
 
+using System.Diagnostics;
+
 using Xunit;
 
 namespace Empiria.Tests.Strings {
@@ -43,6 +45,76 @@ namespace Empiria.Tests.Strings {
     [InlineData("Contrato 2026/001")]
     [InlineData("Servicios de desarrollo de software")]
     public void Should_Accept_Common_Business_Text(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1000)]
+    [InlineData(10000)]
+    public void Should_Accept_Large_Business_Text(int repetitions) {
+
+      const string text =
+        "Pago de servicios de mantenimiento. " +
+        "Factura 2026/001. Importe = $1,500.00. " +
+        "Proveedor O'Connor & Asociados. ";
+
+      var builder = new System.Text.StringBuilder();
+
+      for (int i = 0; i < repetitions; i++) {
+        builder.Append(text);
+      }
+
+      string source = builder.ToString();
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1000)]
+    [InlineData(10000)]
+    public void Should_Accept_Large_Json_Body(int repetitions) {
+
+      var builder = new System.Text.StringBuilder();
+
+      builder.Append("[");
+
+      for (int i = 0; i < repetitions; i++) {
+
+        if (i > 0) {
+          builder.Append(",");
+        }
+
+        builder.Append(
+          "{\"concept\":\"Pago de servicios\"," +
+          "\"amount\":1500.00," +
+          "\"reference\":\"2026/001\"}"
+        );
+      }
+
+      builder.Append("]");
+
+      string source = builder.ToString();
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(10000)]
+    [InlineData(100000)]
+    [InlineData(1000000)]
+    public void Should_Accept_Large_Legitimate_Text(int length) {
+
+      string source = new string('A', length);
 
       Assert.True(EmpiriaString.IsSafe(source));
       Assert.False(EmpiriaString.IsUnsafe(source));
@@ -182,6 +254,26 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData(' ', 100000)]
+    [InlineData('\'', 100000)]
+    [InlineData('"', 100000)]
+    [InlineData('-', 100000)]
+    [InlineData('=', 100000)]
+    [InlineData('(', 100000)]
+    [InlineData(')', 100000)]
+    [InlineData('%', 100000)]
+    [InlineData('<', 100000)]
+    [InlineData('>', 100000)]
+    public void Should_Accept_Repeated_Special_Characters(char character, int length) {
+
+      string source = new string(character, length);
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
     [InlineData("")]
     [InlineData("O'Connor")]
     [InlineData("X = X")]
@@ -235,13 +327,34 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData(1000)]
+    [InlineData(10000)]
+    [InlineData(100000)]
+    public void Should_Detect_Unsafe_Content_In_Large_Text(int length) {
+
+      string text = new string('A', length);
+      const string unsafeText = " UNION SELECT ";
+
+      Assert.True(
+        EmpiriaString.IsUnsafe(unsafeText + text)
+      );
+
+      Assert.True(
+        EmpiriaString.IsUnsafe(text + unsafeText + text)
+      );
+
+      Assert.True(
+        EmpiriaString.IsUnsafe(text + unsafeText)
+      );
+    }
+
+    [Theory]
     [InlineData("México UNION SELECT")]
     [InlineData("José DROP TABLE PRUEBA")]
     [InlineData("España <script>")]
     [InlineData("São Paulo javascript:")]
     [InlineData("北京 EXECUTE IMMEDIATE")]
-    public void Should_Detect_Unsafe_Content_In_Unicode_Text(
-    string source) {
+    public void Should_Detect_Unsafe_Content_In_Unicode_Text(string source) {
 
       Assert.True(EmpiriaString.IsUnsafe(source));
       Assert.False(EmpiriaString.IsSafe(source));
@@ -459,19 +572,47 @@ namespace Empiria.Tests.Strings {
       });
     }
 
+
     [Theory]
     [InlineData("José", "Jose\u0301")]
     [InlineData("México", "Me\u0301xico")]
     [InlineData("España", "Espan\u0303a")]
     [InlineData("Übersicht", "U\u0308bersicht")]
-    public void Should_Evaluate_Equivalent_Unicode_Text(
-    string first, string second) {
+    public void Should_Evaluate_Equivalent_Unicode_Text(string first, string second) {
 
       Assert.Equal(EmpiriaString.IsUnsafe(first),
                    EmpiriaString.IsUnsafe(second));
 
       Assert.Equal(EmpiriaString.IsSafe(first),
                    EmpiriaString.IsSafe(second));
+    }
+
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(10000)]
+    [InlineData(100000)]
+    [InlineData(1000000)]
+    public void Should_Evaluate_Large_Text_Within_Reasonable_Time(int length) {
+
+      string source = new string('A', length);
+
+      // Warm up
+      EmpiriaString.IsSafe("Pago de servicios");
+
+      var stopwatch = Stopwatch.StartNew();
+
+      bool isSafe = EmpiriaString.IsSafe(source);
+
+      stopwatch.Stop();
+
+      Assert.True(isSafe);
+
+      Assert.True(
+        stopwatch.ElapsedMilliseconds < 2000,
+        $"Length: {length:N0}. " +
+        $"Elapsed: {stopwatch.ElapsedMilliseconds:N0} ms."
+      );
     }
 
 
