@@ -26,11 +26,20 @@ namespace Empiria {
         @"(""|\s|^)insert\s+into\s",
         @"(""|\s|^)update\s+.+\s+set\s",
         @"(""|\s|^)delete\s+from\s",
-        @"(""|\s|^)(drop|create|alter)\s+(table|database|schema|view|index|procedure|proc|package|function|trigger|sequence|
-                                          synonym|user|login|role|column|constraint|type|default|rule|assembly|certificate|
-                                          credential|queue|service|statistics|tablespace|profile|cluster|context|directory|
-                                          materialized\s+view|package\s+body|partition\s+function|fulltext\s+index|database\s+link)\s",
+        @"(""|\s|^)(drop|create|alter)\s+" +
+          @"(table|database|schema|view|index|procedure|proc|package|function|" +
+          @"trigger|sequence|synonym|user|login|role|column|constraint|" +
+          @"type|default|rule|assembly|certificate|credential|queue|service|" +
+          @"statistics|tablespace|profile|cluster|context|directory|" +
+          @"materialized\s+view|package\s+body|partition\s+function|" +
+          @"fulltext\s+index|database\s+link)\s",
         @"(""|\s|^)truncate\s+table\s",
+        @"'\s+(AND|OR)\s+[0-9]+\s*(=|<>|!=|<=|>=|<|>)\s*[0-9]+\b",
+        @"\bunion\s+(all\s+|distinct\s+)?select\b",
+        @"\b(grant|revoke)\s+.+\s+(to|from)\s+",
+        @"\bexecute\s+immediate\b",
+        @"\b(dbms_sql|dbms_lock|dbms_scheduler|dbms_pipe)\s*\.",
+        @"\b(utl_http|utl_tcp|utl_file|utl_inaddr)\s*\.",
         @"(""|\s|^)exec(ute)?\s+\S",
         @"(""|\s|^)(sysadmin|is_member|is_srvrolemember)",
         @"(""|\s|^)(sys\.)\w",
