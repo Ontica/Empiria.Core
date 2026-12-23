@@ -10,7 +10,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
 
 using Xunit;
 
@@ -559,7 +561,259 @@ namespace Empiria.Tests.Data {
 
     #endregion Empty filters
 
+    #region Integer values
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(-1)]
+    [InlineData(1500)]
+    [InlineData(-1500)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
+    public void Should_Preserve_Integer_Values(int value) {
+
+      string expected = value.ToString(CultureInfo.InvariantCulture);
+
+      AssertNumericExpressions(value, expected);
+    }
+
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-1L)]
+    [InlineData(3000000000L)]
+    [InlineData(-3000000000L)]
+    [InlineData(long.MinValue)]
+    [InlineData(long.MaxValue)]
+    public void Should_Preserve_Long_Values(long value) {
+
+      string expected = value.ToString(CultureInfo.InvariantCulture);
+
+      AssertNumericExpressions(value, expected);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Other_Integral_Types() {
+
+      AssertNumericExpressions((byte) 255, "255");
+      AssertNumericExpressions((sbyte) -128, "-128");
+
+      AssertNumericExpressions((short) -32768, "-32768");
+      AssertNumericExpressions((ushort) 65535, "65535");
+
+      AssertNumericExpressions(uint.MaxValue, "4294967295");
+
+      AssertNumericExpressions(ulong.MaxValue,
+                               "18446744073709551615");
+    }
+
+    #endregion Integer values
+
+    #region Decimal values
+
+    [Theory]
+    [InlineData("0", "0")]
+    [InlineData("1", "1")]
+    [InlineData("-1", "-1")]
+    [InlineData("15.75", "15.75")]
+    [InlineData("-123.45", "-123.45")]
+    [InlineData("0.0001", "0.0001")]
+    [InlineData("-0.0001", "-0.0001")]
+    [InlineData("1234567890.123456789",
+                "1234567890.123456789")]
+    [InlineData("79228162514264337593543950335",
+                "79228162514264337593543950335")]
+    [InlineData("-79228162514264337593543950335",
+                "-79228162514264337593543950335")]
+    public void Should_Preserve_Decimal_Values(string source,
+                                               string expected) {
+
+      decimal value = decimal.Parse(source,
+                                    CultureInfo.InvariantCulture);
+
+      AssertNumericExpressions(value, expected);
+    }
+
+
+    [Fact]
+    public void Should_Preserve_Decimal_Scale() {
+
+      AssertNumericExpressions(15.7500m, "15.7500");
+      AssertNumericExpressions(-15.7500m, "-15.7500");
+      AssertNumericExpressions(0.00m, "0.00");
+    }
+
+    #endregion Decimal values
+
+    #region Floating point values
+
+    [Theory]
+    [InlineData(0.0f, "0")]
+    [InlineData(1.0f, "1")]
+    [InlineData(-1.0f, "-1")]
+    [InlineData(1.25f, "1.25")]
+    [InlineData(-1.25f, "-1.25")]
+    [InlineData(0.125f, "0.125")]
+    public void Should_Preserve_Single_Values(float value,
+                                               string expected) {
+
+      AssertNumericExpressions(value, expected);
+    }
+
+
+    [Theory]
+    [InlineData(0.0d, "0")]
+    [InlineData(1.0d, "1")]
+    [InlineData(-1.0d, "-1")]
+    [InlineData(15.75d, "15.75")]
+    [InlineData(-15.75d, "-15.75")]
+    [InlineData(0.125d, "0.125")]
+    public void Should_Preserve_Double_Values(double value,
+                                               string expected) {
+
+      AssertNumericExpressions(value, expected);
+    }
+
+    #endregion Floating point values
+
+    #region Culture independence
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("es-MX")]
+    [InlineData("de-DE")]
+    [InlineData("fr-FR")]
+    [InlineData("es-ES")]
+    public void Should_Format_Numbers_Independently_Of_Culture(
+                                      string cultureName) {
+
+      WithCulture(new CultureInfo(cultureName), () => {
+
+        AssertNumericExpressions(-1, "-1");
+        AssertNumericExpressions(-3000000000L, "-3000000000");
+
+        AssertNumericExpressions(1234.56m, "1234.56");
+        AssertNumericExpressions(-1234.56m, "-1234.56");
+
+        AssertNumericExpressions(15.75f, "15.75");
+        AssertNumericExpressions(-15.75d, "-15.75");
+      });
+    }
+
+
+    [Fact]
+    public void Should_Ignore_Custom_Numeric_Separators_And_Signs() {
+
+      var culture = (CultureInfo) CultureInfo.InvariantCulture.Clone();
+
+      culture.NumberFormat.NegativeSign = "~";
+      culture.NumberFormat.NumberDecimalSeparator = ",";
+
+      WithCulture(culture, () => {
+
+        AssertNumericExpressions(-1, "-1");
+        AssertNumericExpressions(-1500L, "-1500");
+        AssertNumericExpressions(-1234.56m, "-1234.56");
+        AssertNumericExpressions(-15.75f, "-15.75");
+        AssertNumericExpressions(-15.75d, "-15.75");
+      });
+    }
+
+
+    [Fact]
+    public void Should_Format_Integer_Sets_Independently_Of_Culture() {
+
+      var culture = (CultureInfo) CultureInfo.InvariantCulture.Clone();
+
+      culture.NumberFormat.NegativeSign = "~";
+
+      WithCulture(culture, () => {
+
+        int[] values = { -1500, -1, 0, 1, 1500 };
+
+        string expected = "(FIELD IN (-1500, -1, 0, 1, 1500))";
+
+        Assert.Equal(expected, SearchExpression.ParseInSet("FIELD", values));
+
+        IEnumerable<int> enumerable = new List<int>(values);
+
+        Assert.Equal(expected, SearchExpression.ParseInSet("FIELD", enumerable));
+
+        Assert.Equal("(FIELD = -1)", SearchExpression.ParseInSet("FIELD", new[] { -1 }));
+      });
+    }
+
+
+    [Fact]
+    public void Should_Format_Long_Sets_Independently_Of_Culture() {
+
+      var culture = (CultureInfo) CultureInfo.InvariantCulture.Clone();
+
+      culture.NumberFormat.NegativeSign = "~";
+
+      WithCulture(culture, () => {
+
+        long[] values = { -3000000000L, -1L, 0L, 3000000000L };
+
+        Assert.Equal("(FIELD IN (-3000000000, -1, 0, 3000000000))",
+                     SearchExpression.ParseInSet("FIELD", values));
+
+        Assert.Equal("(FIELD = -1)",
+                     SearchExpression.ParseInSet("FIELD", new[] { -1L }));
+      });
+    }
+
+    #endregion Culture independence
+
+    #region Text compatibility
+
+    [Theory]
+    [InlineData("ABC", "abc")]
+    [InlineData("CONTOSO", "contoso")]
+    [InlineData("Información", "informacion")]
+    [InlineData("Financial Services", "financial services")]
+    [InlineData("ABC-123", "abc 123")]
+    [InlineData("123.45", "123 45")]
+    [InlineData("-1", "1")]
+    public void Should_Preserve_Historical_Text_Normalization(string value, string expected) {
+
+      Assert.Equal($"(FIELD = '{expected}')", SearchExpression.ParseEquals("FIELD", value));
+
+      Assert.Equal($"(FIELD <> '{expected}')", SearchExpression.ParseDistinct("FIELD", value));
+    }
+
+    #endregion Text compatibility
+
     #region Helpers
+
+    static private void AssertNumericExpressions(object value,
+                                             string expected) {
+
+      Assert.Equal($"(FIELD = {expected})",
+        SearchExpression.ParseEquals("FIELD", value));
+
+      Assert.Equal($"(FIELD <> {expected})",
+        SearchExpression.ParseDistinct("FIELD", value));
+    }
+
+
+    static private void WithCulture(CultureInfo culture, Action action) {
+
+      CultureInfo previousCulture = Thread.CurrentThread.CurrentCulture;
+
+      try {
+
+        Thread.CurrentThread.CurrentCulture = culture;
+
+        action();
+
+      } finally {
+
+        Thread.CurrentThread.CurrentCulture = previousCulture;
+      }
+    }
 
     static private Func<string, string>[] GetExpressionBuilders() {
 

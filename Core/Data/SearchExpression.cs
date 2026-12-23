@@ -10,6 +10,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -115,25 +116,26 @@ namespace Empiria {
 
     static public string ParseInSet(string fieldName, int[] fieldValues) {
 
-      string[] formattedValues = fieldValues.Select(x => x.ToString())
+      string[] formattedValues = fieldValues.Select(x => x.ToString(CultureInfo.InvariantCulture))
                                             .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
     }
 
 
-    public static string ParseInSet(string fieldName, IEnumerable<int> fieldValues) {
+    static public string ParseInSet(string fieldName, IEnumerable<int> fieldValues) {
 
-      string[] formattedValues = fieldValues.Select(x => x.ToString())
+      string[] formattedValues = fieldValues.Select(x => x.ToString(CultureInfo.InvariantCulture))
                                             .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
     }
 
 
-    static public string ParseInSet(string fieldName, IEnumerable<long> fieldValues) {
+    static public string ParseInSet(string fieldName,
+                                    IEnumerable<long> fieldValues) {
 
-      string[] formattedValues = fieldValues.Select(x => x.ToString())
+      string[] formattedValues = fieldValues.Select(x => x.ToString(CultureInfo.InvariantCulture))
                                             .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
@@ -208,18 +210,49 @@ namespace Empiria {
 
     static private string Format(object fieldValue) {
 
-      if (fieldValue.GetType() == typeof(string)) {
+      Type fieldType = fieldValue.GetType();
+
+      if (fieldType == typeof(string)) {
         return $"'{Prepare((string) fieldValue)}'";
 
-      } else if (fieldValue.GetType() == typeof(DateTime)) {
+      } else if (fieldType == typeof(DateTime)) {
         return $"#{fieldValue}#";
+
+      } else if (IsNumericType(fieldType)) {
+        return Convert.ToString(fieldValue,
+                                CultureInfo.InvariantCulture);
 
       } else {
         return Prepare(fieldValue.ToString());
-
       }
     }
 
+
+    static private bool IsNumericType(Type type) {
+
+      if (type.IsEnum) {
+        return false;
+      }
+
+      switch (Type.GetTypeCode(type)) {
+
+        case TypeCode.Byte:
+        case TypeCode.SByte:
+        case TypeCode.Int16:
+        case TypeCode.UInt16:
+        case TypeCode.Int32:
+        case TypeCode.UInt32:
+        case TypeCode.Int64:
+        case TypeCode.UInt64:
+        case TypeCode.Decimal:
+        case TypeCode.Single:
+        case TypeCode.Double:
+          return true;
+
+        default:
+          return false;
+      }
+    }
 
     static private string Prepare(string fieldValue) {
       return EmpiriaString.BuildKeywords(fieldValue);
