@@ -11,11 +11,21 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 
 namespace Empiria {
 
   /// <summary>Contains methods to build search expressions.</summary>
   static public class SearchExpression {
+
+    #region Fields
+
+    static readonly private Regex _fieldNameRegex =
+      new Regex(@"\A[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*\z",
+                RegexOptions.CultureInvariant,
+                TimeSpan.FromMilliseconds(100));
+
+    #endregion Fields
 
     #region Properties
 
@@ -58,6 +68,9 @@ namespace Empiria {
 
 
     static public string ParseBetweenDates(string fieldName, string fromDate, string toDate) {
+
+      AssertValidFieldName(fieldName);
+
       string dateWithTime1 = fromDate.CompareTo(toDate) <= 0 ?
                                   Format(fromDate + " 00:00:00") : Format(toDate + " 00:00:00");
       string dateWithTime2 = fromDate.CompareTo(toDate) <= 0 ?
@@ -68,16 +81,25 @@ namespace Empiria {
 
 
     static public string ParseBetweenValues(string fieldName, string value1, string value2) {
+
+      AssertValidFieldName(fieldName);
+
       return $"(({Format(value1)} <= {fieldName}) AND ({fieldName} <= {Format(value2)}))";
     }
 
 
     static public string ParseDistinct(string fieldName, object fieldValue) {
+
+      AssertValidFieldName(fieldName);
+
       return $"({fieldName} <> {Format(fieldValue)})";
     }
 
 
     static public string ParseEquals(string fieldName, object fieldValue) {
+
+      AssertValidFieldName(fieldName);
+
       return $"({fieldName} = {Format(fieldValue)})";
     }
 
@@ -92,27 +114,36 @@ namespace Empiria {
 
 
     static public string ParseInSet(string fieldName, int[] fieldValues) {
-      string[] formattedValues = fieldValues.Select(x => x.ToString()).ToArray();
+
+      string[] formattedValues = fieldValues.Select(x => x.ToString())
+                                            .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
     }
 
 
     public static string ParseInSet(string fieldName, IEnumerable<int> fieldValues) {
-      string[] formattedValues = fieldValues.Select(x => x.ToString()).ToArray();
+
+      string[] formattedValues = fieldValues.Select(x => x.ToString())
+                                            .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
     }
 
 
     static public string ParseInSet(string fieldName, IEnumerable<long> fieldValues) {
-      string[] formattedValues = fieldValues.Select(x => x.ToString()).ToArray();
+
+      string[] formattedValues = fieldValues.Select(x => x.ToString())
+                                            .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
     }
 
 
     static public string ParseLike(string fieldName, string fieldValue) {
+
+      AssertValidFieldName(fieldName);
+
       if (EmpiriaString.IsEmpty(fieldValue)) {
         return string.Empty;
       }
@@ -122,6 +153,9 @@ namespace Empiria {
 
 
     static public string ParseLike(string fieldName, IEnumerable<string> values) {
+
+      AssertValidFieldName(fieldName);
+
       values = values.Select(x => EmpiriaString.TrimAll(x))
                      .Where(x => x.Length != 0);
 
@@ -143,6 +177,7 @@ namespace Empiria {
 
 
     static public string ParseOrLikeKeywords(string fieldName, string rawtext) {
+
       var keywords = EmpiriaString.BuildKeywords(rawtext);
 
       return ParseLikeExpressionUtility(fieldName, keywords, "OR", true);
@@ -152,12 +187,27 @@ namespace Empiria {
 
     #region Helpers
 
+    static private void AssertValidFieldName(string fieldName) {
+      Assertion.Require(fieldName, nameof(fieldName));
+
+      bool isValid;
+
+      try {
+        isValid = _fieldNameRegex.IsMatch(fieldName);
+      } catch (RegexMatchTimeoutException) {
+        isValid = false;
+      }
+
+      Assertion.Require(isValid, "Invalid search expression field name.");
+    }
+
     static private string EscapeSqlLiteral(string value) {
       return value.Replace("'", "''");
     }
 
 
     static private string Format(object fieldValue) {
+
       if (fieldValue.GetType() == typeof(string)) {
         return $"'{Prepare((string) fieldValue)}'";
 
@@ -177,8 +227,11 @@ namespace Empiria {
 
 
     static private string ParseInSetUtility(string fieldName, string[] fieldValues) {
+
+      AssertValidFieldName(fieldName);
+
       if ((fieldValues == null) || (fieldValues.Length == 0)) {
-        return String.Empty;
+        return string.Empty;
       }
 
       if (fieldValues.Length == 1) {
@@ -198,7 +251,7 @@ namespace Empiria {
         if (sql.Length > 0) {
           sql += " OR ";
         }
-        sql += $"{fieldName} IN ({String.Join(", ", takedValues)})";
+        sql += $"{fieldName} IN ({string.Join(", ", takedValues)})";
 
         counter += takedValues.Count();
       }
@@ -209,12 +262,16 @@ namespace Empiria {
 
     static private string ParseLikeExpressionUtility(string fieldName, string keywords,
                                                      string logicalOperator, bool removeNoiseWords) {
+
+      AssertValidFieldName(fieldName);
+
       if (EmpiriaString.IsEmpty(keywords)) {
-        return String.Empty;
+        return string.Empty;
       }
 
       string[] fieldValues = EmpiriaString.BuildKeywords(keywords, removeNoiseWords).Split(' ');
-      string temp = String.Empty;
+
+      string temp = string.Empty;
 
       for (int i = 0; i < fieldValues.Length; i++) {
         if (temp.Length != 0) {
@@ -226,7 +283,7 @@ namespace Empiria {
       if (temp.Length != 0) {
         return "(" + temp + ")";
       } else {
-        return String.Empty;
+        return string.Empty;
       }
     }
 

@@ -369,6 +369,257 @@ namespace Empiria.Tests.Data {
 
     #endregion Set expressions
 
+    #region Valid field names
+
+    [Theory]
+    [InlineData("FIELD")]
+    [InlineData("field")]
+    [InlineData("FieldName")]
+    [InlineData("FIELD_NAME")]
+    [InlineData("FIELD_01")]
+    [InlineData("_FIELD")]
+    [InlineData("_")]
+    [InlineData("A")]
+    [InlineData("A1")]
+    [InlineData("T.FIELD")]
+    [InlineData("t.FieldName")]
+    [InlineData("T1.FIELD_01")]
+    [InlineData("TABLE_NAME.FIELD_NAME")]
+    [InlineData("SCHEMA.TABLE.FIELD")]
+    [InlineData("SCHEMA_01.TABLE_02.FIELD_03")]
+    public void Should_Accept_Valid_Field_Names(string fieldName) {
+
+      string filter = SearchExpression.ParseLike(fieldName, "ABC");
+
+      Assert.Equal($"({fieldName} LIKE '%ABC%')", filter);
+    }
+
+
+    [Theory]
+    [InlineData("FIELD")]
+    [InlineData("FIELD_01")]
+    [InlineData("T.FIELD")]
+    [InlineData("SCHEMA.TABLE.FIELD")]
+    public void Should_Accept_Valid_Field_Names_In_All_Methods(string fieldName) {
+
+      foreach (var builder in GetExpressionBuilders()) {
+
+        string filter = builder(fieldName);
+
+        Assert.Contains(fieldName, filter);
+      }
+    }
+
+    #endregion Valid field names
+
+    #region Invalid field names
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    [InlineData("\r\n")]
+    [InlineData(" FIELD")]
+    [InlineData("FIELD ")]
+    [InlineData("FIELD\n")]
+    [InlineData("FIELD\r")]
+    [InlineData("FIELD\t")]
+    [InlineData("FIELD\0")]
+    [InlineData("FIELD NAME")]
+    [InlineData("FIELD\tNAME")]
+    [InlineData("FIELD\nNAME")]
+    [InlineData("1FIELD")]
+    [InlineData("01_FIELD")]
+    [InlineData(".FIELD")]
+    [InlineData("FIELD.")]
+    [InlineData("T..FIELD")]
+    [InlineData("T. FIELD")]
+    [InlineData("T .FIELD")]
+    [InlineData("T.1FIELD")]
+    [InlineData("FIELD-NAME")]
+    [InlineData("FIELD+NAME")]
+    [InlineData("FIELD=NAME")]
+    [InlineData("FIELD/NAME")]
+    [InlineData("FIELD\\NAME")]
+    [InlineData("FIELD;")]
+    [InlineData("FIELD,")]
+    [InlineData("FIELD'")]
+    [InlineData("FIELD\"")]
+    [InlineData("FIELD--")]
+    [InlineData("FIELD/*comment*/")]
+    [InlineData("FIELD#")]
+    [InlineData("FIELD%")]
+    [InlineData("FIELD*")]
+    [InlineData("FIELD?")]
+    [InlineData("FIELD@")]
+    [InlineData("FIELD$")]
+    [InlineData("FIELD:")]
+    [InlineData("FIELD{0}")]
+    [InlineData("UPPER(FIELD)")]
+    [InlineData("(FIELD)")]
+    [InlineData("[FIELD]")]
+    [InlineData("\"FIELD\"")]
+    [InlineData("`FIELD`")]
+    [InlineData("FIELD AS ALIAS")]
+    [InlineData("FIELD DESC")]
+    [InlineData("CAMPO_Á")]
+    [InlineData("CAMPO_Ñ")]
+    [InlineData("ＦＩＥＬＤ")]
+    public void Should_Reject_Invalid_Field_Names(string fieldName) {
+
+      Assert.Throws<AssertionFailsException>(() => SearchExpression.ParseLike(fieldName, "ABC"));
+    }
+
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("FIELD NAME")]
+    [InlineData("FIELD--")]
+    [InlineData("FIELD;")]
+    [InlineData("UPPER(FIELD)")]
+    [InlineData("FIELD\n")]
+    public void Should_Reject_Invalid_Field_Names_In_All_Methods(string fieldName) {
+
+      foreach (var builder in GetExpressionBuilders()) {
+
+        Assert.Throws<AssertionFailsException>(() => builder(fieldName));
+      }
+    }
+
+    #endregion Invalid field names
+
+    #region Empty filters
+
+    [Fact]
+    public void Should_Preserve_Empty_Filter_Behavior() {
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseLike("FIELD", string.Empty));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseLike("FIELD", Array.Empty<string>()));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseInSet("FIELD", Array.Empty<int>()));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseInSet("FIELD", Array.Empty<long>()));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseInSet("FIELD", Array.Empty<string>()));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLike("FIELD", string.Empty));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLikeKeywords("FIELD", string.Empty));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseAndLikeWithNoiseWords("FIELD", string.Empty));
+
+      Assert.Equal(string.Empty,
+        SearchExpression.ParseOrLikeKeywords("FIELD", string.Empty));
+    }
+
+
+    [Fact]
+    public void Should_Reject_Invalid_Field_Name_Even_With_Empty_Values() {
+
+      const string fieldName = "FIELD--";
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseLike(fieldName, string.Empty));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseLike(fieldName, Array.Empty<string>()));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseInSet(fieldName, Array.Empty<int>()));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseInSet(fieldName, Array.Empty<long>()));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseInSet(fieldName, Array.Empty<string>()));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseAndLike(fieldName, string.Empty));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseAndLikeKeywords(fieldName, string.Empty));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseAndLikeWithNoiseWords(fieldName, string.Empty));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseOrLikeKeywords(fieldName, string.Empty));
+    }
+
+    #endregion Empty filters
+
+    #region Helpers
+
+    static private Func<string, string>[] GetExpressionBuilders() {
+
+      return new Func<string, string>[] {
+
+        fieldName =>
+          SearchExpression.ParseLike(fieldName, "ABC"),
+
+        fieldName =>
+          SearchExpression.ParseLike(fieldName, new[] { "ABC%" }),
+
+        fieldName =>
+          SearchExpression.ParseAndLike(fieldName, "ABC XYZ"),
+
+        fieldName =>
+          SearchExpression.ParseAndLikeKeywords(fieldName, "ABC XYZ"),
+
+        fieldName =>
+          SearchExpression.ParseAndLikeWithNoiseWords(fieldName, "ABC XYZ"),
+
+        fieldName =>
+          SearchExpression.ParseOrLikeKeywords(fieldName, "ABC XYZ"),
+
+        fieldName =>
+          SearchExpression.ParseEquals(fieldName, 100),
+
+        fieldName =>
+          SearchExpression.ParseDistinct(fieldName, 100),
+
+        fieldName =>
+          SearchExpression.ParseBetweenValues(fieldName, "100", "200"),
+
+        fieldName =>
+          SearchExpression.ParseBetweenDates(fieldName,
+                                             "2026/01/01",
+                                             "2026/12/31"),
+
+        fieldName =>
+          SearchExpression.ParseBetweenDates(fieldName,
+                                             new DateTime(2026, 1, 1),
+                                             new DateTime(2026, 12, 31)),
+
+        fieldName =>
+          SearchExpression.ParseInSet(fieldName, new[] { "ABC", "XYZ" }),
+
+        fieldName =>
+          SearchExpression.ParseInSet(fieldName, new[] { 1, 2, 3 }),
+
+        fieldName =>
+          SearchExpression.ParseInSet(fieldName,
+                                       new List<int> { 1, 2, 3 }),
+
+        fieldName =>
+          SearchExpression.ParseInSet(fieldName, new[] { 1L, 2L, 3L })
+
+      };
+    }
+
+    #endregion Helpers
+
   } // class SearchExpressionTests
 
 } // namespace Empiria.Tests.Data
