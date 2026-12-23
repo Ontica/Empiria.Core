@@ -83,7 +83,8 @@ namespace Empiria {
 
 
     static public string ParseInSet(string fieldName, IEnumerable<string> fieldValues) {
-      string[] formattedValues = fieldValues.Select(x => $"'{EmpiriaString.TrimAll(x)}'")
+
+      string[] formattedValues = fieldValues.Select(x => $"'{EscapeSqlLiteral(EmpiriaString.TrimAll(x))}'")
                                             .ToArray();
 
       return ParseInSetUtility(fieldName, formattedValues);
@@ -113,10 +114,10 @@ namespace Empiria {
 
     static public string ParseLike(string fieldName, string fieldValue) {
       if (EmpiriaString.IsEmpty(fieldValue)) {
-        return String.Empty;
+        return string.Empty;
       }
 
-      return $"({fieldName} LIKE '%{fieldValue}%')";
+      return $"({fieldName} LIKE '%{EscapeSqlLiteral(fieldValue)}%')";
     }
 
 
@@ -132,7 +133,7 @@ namespace Empiria {
 
       foreach (string value in values) {
 
-        var temp = $"{fieldName} LIKE '{EmpiriaString.TrimAll(value)}'";
+        var temp = $"{fieldName} LIKE '{EscapeSqlLiteral(value)}'";
 
         filter.AppendOr(temp);
       }
@@ -150,6 +151,11 @@ namespace Empiria {
     #endregion Methods
 
     #region Helpers
+
+    static private string EscapeSqlLiteral(string value) {
+      return value.Replace("'", "''");
+    }
+
 
     static private string Format(object fieldValue) {
       if (fieldValue.GetType() == typeof(string)) {

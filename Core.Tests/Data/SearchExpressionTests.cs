@@ -60,8 +60,7 @@ namespace Empiria.Tests.Data {
     [InlineData("A_B", "(FIELD LIKE '%A_B%')")]
     [InlineData("100%", "(FIELD LIKE '%100%%')")]
     [InlineData("2026/001", "(FIELD LIKE '%2026/001%')")]
-    public void Should_Build_Like_Expression(string value,
-                                             string expected) {
+    public void Should_Build_Like_Expression(string value, string expected) {
 
       string filter = SearchExpression.ParseLike("FIELD", value);
 
