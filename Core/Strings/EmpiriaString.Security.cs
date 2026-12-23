@@ -10,6 +10,7 @@
 
 using System;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 using Empiria.Security;
@@ -110,9 +111,14 @@ namespace Empiria {
       }
 
       try {
-        return _unsafeRegexPatterns.Any(regex => regex.IsMatch(source));
+        string normalized = source.Normalize(NormalizationForm.FormC);
+
+        return _unsafeRegexPatterns.Any(regex => regex.IsMatch(normalized));
 
       } catch (RegexMatchTimeoutException) {
+        return true;
+
+      } catch (ArgumentException) {
         return true;
       }
     }

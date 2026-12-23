@@ -149,6 +149,39 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData("José")]
+    [InlineData("Jose\u0301")]
+    [InlineData("México")]
+    [InlineData("Me\u0301xico")]
+    [InlineData("España")]
+    [InlineData("Espan\u0303a")]
+    [InlineData("Übersicht")]
+    [InlineData("U\u0308bersicht")]
+    [InlineData("François")]
+    [InlineData("São Paulo")]
+    [InlineData("北京")]
+    [InlineData("東京")]
+    [InlineData("Αθήνα")]
+    [InlineData("Москва")]
+    [InlineData("₹ 1,500")]
+    [InlineData("€ 2,000")]
+    [InlineData("£ 3,000")]
+    [InlineData("Pago — factura 123")]
+    [InlineData("Proveedor\u00A0Internacional")]
+    [InlineData("Importe ≤ 1000")]
+    [InlineData("Importe ≥ 1000")]
+    [InlineData("Importe ≠ 0")]
+    [InlineData("Temperatura: 25 °C")]
+    [InlineData("Superficie: 100 m²")]
+    [InlineData("Volumen: 200 m³")]
+    public void Should_Accept_Legitimate_Unicode_Text(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
     [InlineData("")]
     [InlineData("O'Connor")]
     [InlineData("X = X")]
@@ -198,6 +231,20 @@ namespace Empiria.Tests.Strings {
 
       Assert.True(EmpiriaString.IsSafe(source));
       Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
+    [InlineData("México UNION SELECT")]
+    [InlineData("José DROP TABLE PRUEBA")]
+    [InlineData("España <script>")]
+    [InlineData("São Paulo javascript:")]
+    [InlineData("北京 EXECUTE IMMEDIATE")]
+    public void Should_Detect_Unsafe_Content_In_Unicode_Text(
+    string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
     }
 
 
@@ -412,6 +459,21 @@ namespace Empiria.Tests.Strings {
       });
     }
 
+    [Theory]
+    [InlineData("José", "Jose\u0301")]
+    [InlineData("México", "Me\u0301xico")]
+    [InlineData("España", "Espan\u0303a")]
+    [InlineData("Übersicht", "U\u0308bersicht")]
+    public void Should_Evaluate_Equivalent_Unicode_Text(
+    string first, string second) {
+
+      Assert.Equal(EmpiriaString.IsUnsafe(first),
+                   EmpiriaString.IsUnsafe(second));
+
+      Assert.Equal(EmpiriaString.IsSafe(first),
+                   EmpiriaString.IsSafe(second));
+    }
+
 
     [Fact]
     public void Should_Not_Throw_When_Input_Is_Safe() {
@@ -420,6 +482,16 @@ namespace Empiria.Tests.Strings {
         "Pago de servicios",
         "Security test"
       );
+    }
+
+
+    [Fact]
+    public void Should_Reject_Invalid_Unicode_Text() {
+
+      string source = new string((char) 0xD800, 1);
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
     }
 
   }  // class EmpiriaStringSecurityTests
