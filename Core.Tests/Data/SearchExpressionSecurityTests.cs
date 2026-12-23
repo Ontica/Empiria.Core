@@ -9,6 +9,7 @@
 ************************* Copyright(c) La Vía Óntica SC, Ontica LLC and contributors. All rights reserved. **/
 
 
+using System;
 using Xunit;
 
 namespace Empiria.Tests.Data {
@@ -189,6 +190,107 @@ namespace Empiria.Tests.Data {
     }
 
     #endregion Text set expressions
+
+
+    #region Unsupported values
+
+    [Theory]
+    [InlineData(float.NaN)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NegativeInfinity)]
+    public void Should_Reject_Non_Finite_Single_Values(float value) {
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseEquals("FIELD", value));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseDistinct("FIELD", value));
+    }
+
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NegativeInfinity)]
+    public void Should_Reject_Non_Finite_Double_Values(double value) {
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseEquals("FIELD", value));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseDistinct("FIELD", value));
+    }
+
+
+    [Fact]
+    public void Should_Reject_Null_Values() {
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseEquals("FIELD", null));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseDistinct("FIELD", null));
+    }
+
+
+    [Fact]
+    public void Should_Reject_DBNull_Values() {
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseEquals("FIELD", DBNull.Value));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseDistinct("FIELD", DBNull.Value));
+    }
+
+
+    [Fact]
+    public void Should_Reject_Unsupported_Object_Types() {
+
+      object[] values = {
+                      new object(),
+                      new int[] { 1, 2, 3 },
+                      new string[] { "ABC", "XYZ" },
+                      new TimeSpan(1, 30, 0),
+                      Guid.Empty,
+                      'A'
+                    };
+
+      foreach (object value in values) {
+
+        Assert.Throws<AssertionFailsException>(() =>
+          SearchExpression.ParseEquals("FIELD", value));
+
+        Assert.Throws<AssertionFailsException>(() =>
+          SearchExpression.ParseDistinct("FIELD", value));
+      }
+    }
+
+
+    [Fact]
+    public void Should_Not_Use_Arbitrary_Object_String_Representation() {
+
+      var value = new UnsupportedSearchValue();
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseEquals("FIELD", value));
+
+      Assert.Throws<AssertionFailsException>(() =>
+        SearchExpression.ParseDistinct("FIELD", value));
+    }
+
+
+    private sealed class UnsupportedSearchValue {
+
+      public override string ToString() {
+
+        throw new InvalidOperationException(
+          "Unsupported values should not be converted to text.");
+      }
+    }
+
+    #endregion Unsupported values
+
 
   } // class SearchExpressionSecurityTests
 

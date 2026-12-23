@@ -203,6 +203,22 @@ namespace Empiria {
       Assertion.Require(isValid, "Invalid search expression field name.");
     }
 
+
+    static private void AssertValidNumericValue(object value) {
+
+      if (value is double doubleValue) {
+
+        Assertion.Require(!double.IsNaN(doubleValue) &&
+                          !double.IsInfinity(doubleValue), "Invalid numeric search expression value.");
+
+      } else if (value is float floatValue) {
+
+        Assertion.Require(!float.IsNaN(floatValue) &&
+                          !float.IsInfinity(floatValue), "Invalid numeric search expression value.");
+      }
+    }
+
+
     static private string EscapeSqlLiteral(string value) {
       return value.Replace("'", "''");
     }
@@ -210,20 +226,31 @@ namespace Empiria {
 
     static private string Format(object fieldValue) {
 
+      Assertion.Require(fieldValue, nameof(fieldValue));
+
       Type fieldType = fieldValue.GetType();
 
       if (fieldType == typeof(string)) {
-        return $"'{Prepare((string) fieldValue)}'";
+        return $"'{EscapeSqlLiteral(Prepare((string) fieldValue))}'";
 
       } else if (fieldType == typeof(DateTime)) {
         return $"#{fieldValue}#";
 
       } else if (IsNumericType(fieldType)) {
+
+        AssertValidNumericValue(fieldValue);
+
         return Convert.ToString(fieldValue,
                                 CultureInfo.InvariantCulture);
 
-      } else {
+      } else if (fieldType == typeof(bool) || fieldType.IsEnum) {
         return Prepare(fieldValue.ToString());
+
+      } else {
+        Assertion.Require(false,
+                          "Unsupported search expression value type.");
+
+        return string.Empty;
       }
     }
 

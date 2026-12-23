@@ -627,11 +627,9 @@ namespace Empiria.Tests.Data {
                 "79228162514264337593543950335")]
     [InlineData("-79228162514264337593543950335",
                 "-79228162514264337593543950335")]
-    public void Should_Preserve_Decimal_Values(string source,
-                                               string expected) {
+    public void Should_Preserve_Decimal_Values(string source, string expected) {
 
-      decimal value = decimal.Parse(source,
-                                    CultureInfo.InvariantCulture);
+      decimal value = decimal.Parse(source, CultureInfo.InvariantCulture);
 
       AssertNumericExpressions(value, expected);
     }
@@ -656,8 +654,7 @@ namespace Empiria.Tests.Data {
     [InlineData(1.25f, "1.25")]
     [InlineData(-1.25f, "-1.25")]
     [InlineData(0.125f, "0.125")]
-    public void Should_Preserve_Single_Values(float value,
-                                               string expected) {
+    public void Should_Preserve_Single_Values(float value, string expected) {
 
       AssertNumericExpressions(value, expected);
     }
@@ -670,8 +667,7 @@ namespace Empiria.Tests.Data {
     [InlineData(15.75d, "15.75")]
     [InlineData(-15.75d, "-15.75")]
     [InlineData(0.125d, "0.125")]
-    public void Should_Preserve_Double_Values(double value,
-                                               string expected) {
+    public void Should_Preserve_Double_Values(double value, string expected) {
 
       AssertNumericExpressions(value, expected);
     }
