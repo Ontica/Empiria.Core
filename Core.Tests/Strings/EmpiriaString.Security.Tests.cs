@@ -16,6 +16,40 @@ namespace Empiria.Tests.Strings {
   public class EmpiriaStringSecurityTests {
 
     [Theory]
+    [InlineData(null)]
+    [InlineData(" ")]
+    [InlineData("\t")]
+    [InlineData("\r\n")]
+    [InlineData("D'Angelo")]
+    [InlineData("L'Oréal")]
+    [InlineData("A = B")]
+    [InlineData("100 = 100")]
+    [InlineData("100 <> 200")]
+    [InlineData("A AND B")]
+    [InlineData("A OR B")]
+    [InlineData("Importe > 1000")]
+    [InlineData("Importe < 1000")]
+    [InlineData("Importe >= 1000")]
+    [InlineData("Importe <= 1000")]
+    [InlineData("IVA = 16%")]
+    [InlineData("Microsoft SQL Server")]
+    [InlineData("Oracle Database")]
+    [InlineData("JavaScript")]
+    [InlineData("HTML")]
+    [InlineData("https://www.example.com")]
+    [InlineData("usuario@example.com")]
+    [InlineData("RFC: ABC123456XXX")]
+    [InlineData("C:\\Documents\\Facturas")]
+    [InlineData("Contrato 2026/001")]
+    [InlineData("Servicios de desarrollo de software")]
+    public void Should_Accept_Common_Business_Text(string source) {
+
+      Assert.True(EmpiriaString.IsSafe(source));
+      Assert.False(EmpiriaString.IsUnsafe(source));
+    }
+
+
+    [Theory]
     [InlineData("Unión de trabajadores")]
     [InlineData("UNION")]
     [InlineData("SELECT")]
@@ -99,6 +133,31 @@ namespace Empiria.Tests.Strings {
 
 
     [Theory]
+    [InlineData("<script>")]
+    [InlineData("</script>")]
+    [InlineData("<SCRIPT>")]
+    [InlineData("<iframe>")]
+    [InlineData("<object>")]
+    [InlineData("<embed>")]
+    [InlineData("<svg>")]
+    [InlineData("<img>")]
+    [InlineData("<style>")]
+    [InlineData("<form>")]
+    [InlineData("<input>")]
+    [InlineData("<button>")]
+    [InlineData("<html>")]
+    [InlineData("<body>")]
+    [InlineData("javascript:")]
+    [InlineData("vbscript:")]
+    [InlineData("data:text/html")]
+    public void Should_Detect_Unsafe_Html_And_Scripts(string source) {
+
+      Assert.True(EmpiriaString.IsUnsafe(source));
+      Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Theory]
     [InlineData("1298347' and 143=143 -- '")]
     [InlineData("HOLA' AND truncate TABLE PRUEBA --")]
     public void Should_Detect_Unsafe_Input(string source) {
@@ -156,6 +215,33 @@ namespace Empiria.Tests.Strings {
 
       Assert.True(EmpiriaString.IsUnsafe(source));
       Assert.False(EmpiriaString.IsSafe(source));
+    }
+
+
+    [Fact]
+    public void Should_Evaluate_Concurrent_Requests() {
+
+      System.Threading.Tasks.Parallel.For(0, 1000, i => {
+
+        Assert.True(
+          EmpiriaString.IsSafe("Pago de servicios")
+        );
+
+        Assert.True(
+          EmpiriaString.IsUnsafe("UNION SELECT")
+        );
+
+      });
+    }
+
+
+    [Fact]
+    public void Should_Not_Throw_When_Input_Is_Safe() {
+
+      EmpiriaString.EnsureIsSafe(
+        "Pago de servicios",
+        "Security test"
+      );
     }
 
   }  // class EmpiriaStringSecurityTests
