@@ -63,6 +63,13 @@ namespace Empiria {
         @"benchmark\s*\(", @"sleep\s*\(", @"waitfor\s+delay"
     };
 
+
+    static private readonly Regex[] _unsafeRegexPatterns =
+                    _unsafePatterns.Select(pattern => new Regex(pattern,
+                                                                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                                                                TimeSpan.FromMilliseconds(200)))
+                                   .ToArray();
+
     #endregion Fields
 
     #region Methods
@@ -88,9 +95,12 @@ namespace Empiria {
         return false;
       }
 
-      return _unsafePatterns.Any(pattern => Regex.IsMatch(source, pattern,
-                                                          RegexOptions.IgnoreCase,
-                                                          TimeSpan.FromSeconds(5)));
+      try {
+        return _unsafeRegexPatterns.Any(regex => regex.IsMatch(source));
+
+      } catch (RegexMatchTimeoutException) {
+        return true;
+      }
     }
 
     #endregion Methods
